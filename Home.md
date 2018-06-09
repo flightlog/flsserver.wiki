@@ -26,4 +26,3 @@ The OGN Analyser analyses flight GPS data from Open Glider Net and creates start
 
 # Content
 * [Architecture](https://github.com/flightlog/flsserver/wiki/architecture)
-* [Use Cases](https://github.com/flightlog/flsserver/wiki/usecases)
