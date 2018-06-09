@@ -23,3 +23,7 @@ The Proffix Sync Interface synchronizes addresses, flights, deliveries and artic
 
 ### OGN Analyser
 The OGN Analyser analyses flight GPS data from Open Glider Net and creates starts and landing events for FLS. See also: https://github.com/sgacond/OGNAnalyser
+
+# Content
+* [Architecture](https://github.com/flightlog/flsserver/wiki/architecture)
+* [Use Cases](https://github.com/flightlog/flsserver/wiki/usecases)
