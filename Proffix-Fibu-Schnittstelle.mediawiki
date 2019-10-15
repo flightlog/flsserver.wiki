@@ -1,0 +1,35 @@
+== Allgemeine Info ==
+Für den Datenaustausch zwischen dem FLS-System und der Proffix Finanzbuchhaltungs-Software wird die PROFFIX Buchungs-DLL benötigt. Damit können Daten aus dem Proffix exportiert und auch importiert werden.
+
+Die gesamte Dokumentation der Schnittstelle ist im Dokument {{pdf|PROFFIX Buchungs-DLL pxBook.pdf}} beschrieben.
+
+== Adress-Synchronisations-Schnittstelle ==
+Um die Adressen zwischen dem FLS und Proffix synchron zu halten, dienen folgende WebApi-Schnittstellen:
+# <code>[http://test.glider-fls.ch/Help/Api/GET-api-v1-persons-fulldetails-modified-modifiedSince GET api/v1/persons/fulldetails/modified/{modifiedSince}]</code> um neu hinzugefügte oder bearbeitete Datensätze seit dem angeforderten Datum zu erhalten (inkl. Metadaten).
+# <code>[http://test.glider-fls.ch/Help/Api/GET-api-v1-persons-fulldetails-deleted-deletedSince GET api/v1/persons/fulldetails/deleted/{deletedSince}]</code> um seit dem angeforderten Datum die gelöschten Datensätze aus dem FLS zu erhalten, so dass diese durch Proffix nicht wieder im FLS erstellt werden.
+# <code>[http://test.glider-fls.ch/Help/Api/POST-api-v1-persons-fulldetails POST api/v1/persons/fulldetails]</code> um eine neue Person im FLS zu erstellen, welche im Proffix bereits vorhanden ist.
+# <code>[http://test.glider-fls.ch/Help/Api/PUT-api-v1-persons-fulldetails-personId PUT api/v1/persons/fulldetails/{personId}]</code> um eine Person im FLS zu aktualisieren, die in der Zwischenzeit in Proffix aktualisiert wurde.
+# <code>[http://test.glider-fls.ch/Help/Api/DELETE-api-v1-persons-fulldetails-personId DELETE api/v1/persons/fulldetails/{personId}]</code> um eine Person im FLS zu löschen, welche in Proffix ebenfalls gelöscht wurde.
+<br>
+
+== Rechnungs-Schnittstelle ==
+Über die Rechnungs-Schnittstelle kann Proffix sämtliche Flüge abfragen, welche verrechnet werden können. Jeder Flug, der in Proffix verrechnet wird, muss durch Proffix im FLS entsprechend als verrechnet markiert werden.
+
+=== Vorbedingungen ===
+# Ein Flug muss korrekt erfasst worden sein
+# Der Flug muss anschliessend (als Workflow im FLS Server) gültig validiert worden sein
+# Zwei Tage nach der Validierung des Fluges wird der Flug als "gesperrt" markiert, so dass er für die Verrechnung bereit ist, jedoch von einem Benutzer nicht mehr bearbeitet werden kann.
+
+=== Funktionsweise der Schnittstelle ===
+Folgender Ablauf ist für eine erfolgreiche Verrechnung nötig:
+# Der Client (Proffix Rechnungs-Import-Modul) ruft die WebApi-Methode <code>[http://test.glider-fls.ch/Help/Api/GET-api-v1-invoices-daterange-fromDate-toDate GET api/v1/invoices/daterange/{fromDate}/{toDate}]</code> auf. Als Zeitraum (von/bis) ist zu empfehlen, einen relativ grossen Zeitraum abzufragen (z.B. das aktuelle Jahr: 1.1.2016 bis 30.4.2016), so dass auch nachträglich erfasste Flüge noch in die Verrechnung einfliessen.
+# Der Server gibt dem Client eine Liste von <code>FlightInvoiceDetails</code> im JSON-Format zurück, für alle Flüge im entsprechenden Zeitraum, welche im Flugstatus <code>Locked</code> sind. Das Objekt <code>FlightInvoiceDetails</code> enthält neben der <code>FlightId</code> auch den Rechnungsempfänger (ClubMemberKey, ClubMemberNumber), Flugdatum, zusätzliche Infos, die Information ob der Schleppflug auch enthalten ist und die Liste der Rechnungspositionen <code>List<FlightInvoiceLineItem> FlightInvoiceLineItems { get; set; }</code>. Die <code>FlightInvoiceLineItem</code>'s enthalten dann die Referenz zur ERP-Artikel-Nummer <code>string ERPArticleNumber { get; set; }</code>, sowie die Menge, Rechnungstext, Einheit, etc.
+# Der Client kann nun mit diesen Angaben die Rechnung oder die Lieferscheine erstellen.
+# Für jeden Flug, welcher nun verrechnet bzw. verarbeitet wurde, muss nun der Flugstatus aktualisiert werden. Dazu ruft der Client für jeden Flug die Methode <code>[http://test.glider-fls.ch/Help/Api/POST-api-v1-invoices-invoiced POST api/v1/invoices/invoiced]</code> auf. Nebst den Werten <code>FlightId</code> und <code>IncludeTowFlightId</code>, welcher vorher vom Server an den Client mitgeliefert wurden, muss der Client nun das Rechnungsdatum (zwingend) und entweder die Rechnungsnummer oder die Lieferscheinnummer mitgeben.
+# Der Server setzt die entsprechenden Flüge (gemäss <code>FlightId</code> im Post-Request) auf den Flugstatus "verrechnet", so dass diese Flüge kein weiteres mal verrechnet werden.
+
+==== Optionale Erweiterungen ====
+Es gibt noch zwei weitere WebApi-Methoden:
+# Mit <code>[http://test.glider-fls.ch/Help/Api/POST-api-v1-invoices-deliveries-deliveryNumber POST api/v1/invoices/deliveries/{deliveryNumber}]</code> können die Flüge, welche vorher im Proffix nur als Lieferschein erfasst wurden nun mit der entsprechenden Rechnungsnummer aus dem Proffix gesetzt werden.
+# Mit <code>[http://test.glider-fls.ch/Help/Api/POST-api-v1-invoices-invoiceNumber POST api/v1/invoices/{invoiceNumber}]</code> kann der Flug mit der entsprechenden Rechnungsnummer mit dem Zahlungsdatum (im Post-Request) als bezahlt markiert werden. Der Server setzt das Zahlungsdatum auf jedem Flug, welcher in dieser Rechnung enthalten ist. Zudem wird der Flugstatus entsprechend auf "bezahlt" gesetzt.
+<br>
