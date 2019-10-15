@@ -1,0 +1,26 @@
+= Wie kann ein neuer Release (manuell) publiziert werden =
+Dieses Kapitel beschreibt die benötigten Schritte um einen neuen Release zu publizieren. Die Schritte werden nicht im Detail beschrieben, da es von Release zu Release leichte Unterschiede geben kann.
+<br>
+
+== Vorbereitung Server-Binaries ==
+# Visual Studio 2015 mit FLS-Server-Projekt öffnen
+# Im Solution Explorer Projekt "FLS.Server.Web" selektieren
+# Unter dem Menü Build den Menüpunkt Publish FLS.Server.Web anklicken
+# Nun muss das entsprechende Profil ausgewählt werden oder die Einstellungen können manuell vorgenommen werden (z.B. anderes Publisher-Ziel)
+# Publish starten. Die FLS-Server-Binaries liegen nun im definierten Verzeichnis (z.B. D:\FLS-Test-WebServer\)
+
+== Vorbereitung Client-Code ==
+Siehe dazu unter "Build and deploy the client (prod bundle)" auf der Seite: [[How to set up Development Environment for HTML 5]]
+
+== Publizieren auf dem Server ==
+# SSL-VPN-Verbindung nach oer-fw01.citius.ch aufbauen
+# RDP-Verbindung auf den Server oer-fls-h-web01 (IP: 10.11.17.161) aufbauen
+# FLS-Server-Binaries und Client-Dist-Files auf den Server kopieren (in Temp oder Download-Verzeichnis)
+# SQL-Verbindungs-String im web.config und nlog.config und \bin\nlog.config kontrollieren und allenfalls anpassen 
+# Backup der SQL-Datenbank mittels SQL Management Studio erstellen (FLSTest oder FLS)
+# Backup der IIS-Website erstellen (Kopieren des IIS-Verzeichnisses ins Temp oder Download-Verzeichnis)
+# Datenbank-Update-Scripts laufen lassen (aktuelle Schema-Version ist in Tabelle SystemVersion sichtbar)
+# Script "10 insert internationalisation values.sql" laufen lassen
+# Inhalt der SystemData-Tabelle kontrollieren (BaseURL, Testmode, DebugMode, SMTP-Settings)
+# FLS-Server-Binaries ins entsprechende Web-Site-Verzeichnis im IIS Verzeichnis (IIS-Root liegt unter: D:\inetpub\wwwroot\) kopieren (inkl. FLS.Server.Web.XML unter \bin\)
+# Client-Dist-Files ins entsprechende Web-Site-Verzeichnis im IIS Verzeichnis kopieren (unter .\client\)
